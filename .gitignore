@@ -1,0 +1,28 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Variables d'environnement et secrets
+.env
+.env.local
+
+# Bases vectorielles et caches locaux
+chroma_db/
+.chroma/
+*.sqlite3
+
+# Rapports temporaires (optionnel : on garde eval/report.md versionné)
+.streamlit/secrets.toml
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
