@@ -1,0 +1,36 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	coordinateur(coordinateur)
+	agent_pedagogique(agent_pedagogique)
+	agent_administratif(agent_administratif)
+	agent_orientation(agent_orientation)
+	clarification(clarification)
+	hors_perimetre(hors_perimetre)
+	synthese(synthese)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> coordinateur;
+	agent_administratif -.-> agent_orientation;
+	agent_administratif -.-> agent_pedagogique;
+	agent_administratif -.-> synthese;
+	agent_orientation -.-> agent_administratif;
+	agent_orientation -.-> agent_pedagogique;
+	agent_orientation -.-> synthese;
+	agent_pedagogique -.-> agent_administratif;
+	agent_pedagogique -.-> agent_orientation;
+	agent_pedagogique -.-> synthese;
+	clarification --> synthese;
+	coordinateur -.-> agent_administratif;
+	coordinateur -.-> agent_orientation;
+	coordinateur -.-> agent_pedagogique;
+	coordinateur -.-> clarification;
+	coordinateur -.-> hors_perimetre;
+	hors_perimetre --> synthese;
+	synthese --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
