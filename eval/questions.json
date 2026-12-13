@@ -1,0 +1,242 @@
+[
+  {
+    "id": "Q01",
+    "question": "Comment est calculée la note finale du module Introduction à l'IA et Machine Learning ?",
+    "expected_intent": "pedagogique",
+    "expected_agents": ["agent_pedagogique"],
+    "expected_sources": ["cours_intro_ia_ml.pdf"],
+    "reference_answer": "20% contrôle continu et TP notés, 30% Devoir Surveillé (DS) et 50% examen final écrit de 2 heures."
+  },
+  {
+    "id": "Q02",
+    "question": "Quelle est la différence entre la régularisation L1 (Lasso) et L2 (Ridge) ?",
+    "expected_intent": "pedagogique",
+    "expected_agents": ["agent_pedagogique"],
+    "expected_sources": ["cours_intro_ia_ml.pdf", "examen_ia_bdd_corrige.md"],
+    "reference_answer": "L1 (Lasso) pénalise la somme des valeurs absolues des poids et favorise la parcimonie en annulant certains poids (sélection de variables), tandis que L2 (Ridge) pénalise la somme des carrés des poids et réduit leur amplitude sans les annuler exactement."
+  },
+  {
+    "id": "Q03",
+    "question": "Quelles techniques sont utilisées pour limiter le surapprentissage dans les réseaux de neurones ?",
+    "expected_intent": "pedagogique",
+    "expected_agents": ["agent_pedagogique"],
+    "expected_sources": ["cours_intro_ia_ml.pdf"],
+    "reference_answer": "Dropout, Batch Normalization et arrêt précoce (Early Stopping), ainsi que la validation croisée et la régularisation."
+  },
+  {
+    "id": "Q04",
+    "question": "Quelle est la différence entre WHERE et HAVING dans une requête SQL ?",
+    "expected_intent": "pedagogique",
+    "expected_agents": ["agent_pedagogique"],
+    "expected_sources": ["td_bases_de_donnees_sql.md"],
+    "reference_answer": "WHERE filtre les lignes individuelles avant le regroupement GROUP BY, alors que HAVING filtre les groupes après le calcul des fonctions d'agrégation."
+  },
+  {
+    "id": "Q05",
+    "question": "Que garantissent les propriétés ACID d'une transaction en base de données ?",
+    "expected_intent": "pedagogique",
+    "expected_agents": ["agent_pedagogique"],
+    "expected_sources": ["td_bases_de_donnees_sql.md"],
+    "reference_answer": "Atomicité (tout réussit ou tout est annulé), Cohérence (intégrité préservée), Isolation (non-interférence des transactions concurrentes) et Durabilité (persistance après COMMIT)."
+  },
+  {
+    "id": "Q06",
+    "question": "Dans l'exercice 1 du sujet d'examen, combien vaut le F1-score avec VP=18, FP=6 et FN=2 ?",
+    "expected_intent": "pedagogique",
+    "expected_agents": ["agent_pedagogique"],
+    "expected_sources": ["examen_ia_bdd_corrige.md"],
+    "reference_answer": "Précision = 0,75, Rappel = 0,90 et F1-score approximativement 0,818 (81,8%)."
+  },
+  {
+    "id": "Q07",
+    "question": "Pourquoi la relation Inscription du sujet d'examen n'est-elle pas en 2FN ni en 3FN ?",
+    "expected_intent": "pedagogique",
+    "expected_agents": ["agent_pedagogique"],
+    "expected_sources": ["examen_ia_bdd_corrige.md"],
+    "reference_answer": "Elle viole la 2FN car nom_etudiant et les attributs de cours dépendent d'une partie de la clé composée, et viole la 3FN à cause de la dépendance transitive code_cours -> id_enseignant -> nom_enseignant."
+  },
+  {
+    "id": "Q08",
+    "question": "Combien d'absences non justifiées entraînent l'élimination dans un module et quel est le délai pour déposer un certificat médical ?",
+    "expected_intent": "administratif",
+    "expected_agents": ["agent_administratif"],
+    "expected_sources": ["reglement_interieur_etudes.pdf"],
+    "reference_answer": "3 absences non justifiées ou plus de 20% du volume horaire entraînent l'élimination ; le certificat médical doit être déposé sous 48 heures ouvrables."
+  },
+  {
+    "id": "Q09",
+    "question": "Quelle est la note éliminatoire dans un module fondamental selon le règlement intérieur ?",
+    "expected_intent": "administratif",
+    "expected_agents": ["agent_administratif"],
+    "expected_sources": ["reglement_interieur_etudes.pdf"],
+    "reference_answer": "Toute note inférieure à 6/20 dans un module fondamental est éliminatoire et bloque la compensation."
+  },
+  {
+    "id": "Q10",
+    "question": "Quels sont les horaires d'ouverture du guichet de scolarité et le délai de délivrance d'une attestation ?",
+    "expected_intent": "administratif",
+    "expected_agents": ["agent_administratif"],
+    "expected_sources": ["reglement_interieur_etudes.pdf"],
+    "reference_answer": "Du lundi au vendredi de 08h30 à 12h30 et de 13h30 à 16h00 ; délai standard de 72 heures ouvrables."
+  },
+  {
+    "id": "Q11",
+    "question": "Quelles sont les dates de la session d'examens du Semestre 1 et de la session de rattrapage en 2025-2026 ?",
+    "expected_intent": "administratif",
+    "expected_agents": ["agent_administratif"],
+    "expected_sources": ["calendrier_academique_2025_2026.md"],
+    "reference_answer": "Examens S1 du 12 au 24 janvier 2026 ; session de rattrapage du 15 au 26 juin 2026."
+  },
+  {
+    "id": "Q12",
+    "question": "Quelle est la date limite d'inscription administrative et celle pour demander un report d'année ?",
+    "expected_intent": "administratif",
+    "expected_agents": ["agent_administratif"],
+    "expected_sources": ["calendrier_academique_2025_2026.md", "reglement_interieur_etudes.pdf"],
+    "reference_answer": "Inscription administrative avant le 30 septembre 2025 et demande de report d'année avant le 15 octobre 2025."
+  },
+  {
+    "id": "Q13",
+    "question": "Combien de jours avant le début du stage doit-on déposer la convention signée au service des stages ?",
+    "expected_intent": "administratif",
+    "expected_agents": ["agent_administratif"],
+    "expected_sources": ["guide_stage_pfe.pdf"],
+    "reference_answer": "Au moins 15 jours calendaires avant la date de début du stage."
+  },
+  {
+    "id": "Q14",
+    "question": "Quel est le taux de similitude Turnitin maximal autorisé pour le rapport de PFE et comment est évaluée la soutenance ?",
+    "expected_intent": "administratif",
+    "expected_agents": ["agent_administratif"],
+    "expected_sources": ["guide_stage_pfe.pdf"],
+    "reference_answer": "Taux de similitude inférieur à 15% (hors bibliographie) ; soutenance de 25 min + 20 min de questions, évaluée à 40% rigueur technique, 25% rapport, 20% soutenance, 15% entreprise."
+  },
+  {
+    "id": "Q15",
+    "question": "Quelles sont les trois filières de spécialisation proposées à l'ENSTAB après la 1re année ?",
+    "expected_intent": "orientation",
+    "expected_agents": ["agent_orientation"],
+    "expected_sources": ["catalogue_filieres_enstab.pdf", "guide_parcours_debouches.md"],
+    "reference_answer": "SETP (Systèmes Énergétiques et Technologies Propres), GIML (Génie Industriel et Management Logistique) et TIISE (Technologies de l'Information, IA et Systèmes Embarqués)."
+  },
+  {
+    "id": "Q16",
+    "question": "Quels sont les modules phares de la filière TIISE ?",
+    "expected_intent": "orientation",
+    "expected_agents": ["agent_orientation"],
+    "expected_sources": ["catalogue_filieres_enstab.pdf"],
+    "reference_answer": "Machine Learning et Deep Learning, NLP et vision par ordinateur, systèmes embarqués temps réel et IoT, Cloud & Big Data, ingénierie des bases de données et cybersécurité industrielle."
+  },
+  {
+    "id": "Q17",
+    "question": "Quelle filière choisir si je m'intéresse aux énergies renouvelables et aux Smart Grids ?",
+    "expected_intent": "orientation",
+    "expected_agents": ["agent_orientation"],
+    "expected_sources": ["catalogue_filieres_enstab.pdf", "guide_parcours_debouches.md"],
+    "reference_answer": "La filière SETP (Systèmes Énergétiques et Technologies Propres)."
+  },
+  {
+    "id": "Q18",
+    "question": "Quels métiers peut-on exercer après la filière Génie Industriel et Management Logistique (GIML) ?",
+    "expected_intent": "orientation",
+    "expected_agents": ["agent_orientation"],
+    "expected_sources": ["guide_parcours_debouches.md"],
+    "reference_answer": "Ingénieur Supply Chain, Consultant ERP / SAP, Responsable Amélioration Continue (Lean Six Sigma) et Data Analyst Industriel."
+  },
+  {
+    "id": "Q19",
+    "question": "Quelles sont les conditions pour partir en double diplôme international à l'ENSTAB ?",
+    "expected_intent": "orientation",
+    "expected_agents": ["agent_orientation"],
+    "expected_sources": ["guide_parcours_debouches.md"],
+    "reference_answer": "Candidatures ouvertes en novembre de la 2e année, niveau minimal B2 en langue d'enseignement et moyenne >= 13/20 (partenaires en France, Allemagne et Canada)."
+  },
+  {
+    "id": "Q20",
+    "question": "Quel est le taux d'insertion professionnelle des diplômés de l'ENSTAB à 6 mois ?",
+    "expected_intent": "orientation",
+    "expected_agents": ["agent_orientation"],
+    "expected_sources": ["guide_parcours_debouches.md"],
+    "reference_answer": "92% des diplômés sont en poste à 6 mois, dont 48% recrutés à l'issue de leur PFE."
+  },
+  {
+    "id": "Q21",
+    "question": "Quels sont les débouchés de la filière TIISE et à quelles dates ont lieu les soutenances de PFE en juin 2026 ?",
+    "expected_intent": "mixte",
+    "expected_agents": ["agent_orientation", "agent_administratif"],
+    "expected_sources": ["guide_parcours_debouches.md", "calendrier_academique_2025_2026.md"],
+    "reference_answer": "Débouchés TIISE (Ingénieur IA/ML, Data Scientist, MLOps, Cloud, IoT) et soutenances PFE de juin du 22 au 30 juin 2026."
+  },
+  {
+    "id": "Q22",
+    "question": "Comment est évalué le module Introduction à l'IA et quel est le seuil d'absences non justifiées qui élimine un étudiant ?",
+    "expected_intent": "mixte",
+    "expected_agents": ["agent_pedagogique", "agent_administratif"],
+    "expected_sources": ["cours_intro_ia_ml.pdf", "reglement_interieur_etudes.pdf"],
+    "reference_answer": "Évaluation IA : 20% CC/TP, 30% DS, 50% examen final ; seuil d'élimination : 3 absences non justifiées ou >20% du volume horaire."
+  },
+  {
+    "id": "Q23",
+    "question": "Quels concepts de bases de données sont vus en TD SQL et quelle filière approfondit l'ingénierie des bases de données et le Big Data ?",
+    "expected_intent": "mixte",
+    "expected_agents": ["agent_pedagogique", "agent_orientation"],
+    "expected_sources": ["td_bases_de_donnees_sql.md", "catalogue_filieres_enstab.pdf"],
+    "reference_answer": "TD SQL : modélisation E/A, formes normales 1FN-3FN/BCNF, jointures, index B-Tree et ACID ; filière TIISE pour bases de données, Cloud & Big Data."
+  },
+  {
+    "id": "Q24",
+    "question": "Peut-on faire son PFE sur un projet de startup étudiant-entrepreneur et combien de crédits ECTS rapporte le PFE ?",
+    "expected_intent": "mixte",
+    "expected_agents": ["agent_orientation", "agent_administratif"],
+    "expected_sources": ["guide_parcours_debouches.md", "guide_stage_pfe.pdf"],
+    "reference_answer": "Oui, via le statut Étudiant-Entrepreneur (PEPITE / incubateur campus), et le PFE de 3e année rapporte 30 crédits ECTS."
+  },
+  {
+    "id": "Q25",
+    "question": "C'est quand la date limite exactement ?",
+    "expected_intent": "ambigu",
+    "expected_agents": [],
+    "expected_sources": [],
+    "reference_answer": "Demande de précision : s'agit-il de la date limite d'inscription administrative, de dépôt de convention de PFE, de report d'année ou de rendu de rapport ?"
+  },
+  {
+    "id": "Q26",
+    "question": "J'ai besoin d'aide pour mon projet de cette année, comment ça fonctionne ?",
+    "expected_intent": "ambigu",
+    "expected_agents": [],
+    "expected_sources": [],
+    "reference_answer": "Demande de précision : s'agit-il d'un TP/projet de cours, du PFE administratif ou d'un projet d'orientation/entrepreneuriat ?"
+  },
+  {
+    "id": "Q27",
+    "question": "Quel est le document à fournir pour la 2e année ?",
+    "expected_intent": "ambigu",
+    "expected_agents": [],
+    "expected_sources": [],
+    "reference_answer": "Demande de précision : s'agit-il de la réinscription administrative, du stage technicien de 2e année ou du choix de filière ?"
+  },
+  {
+    "id": "Q28",
+    "question": "Quelle est la recette traditionnelle du couscous tunisien aux légumes ?",
+    "expected_intent": "hors_perimetre",
+    "expected_agents": [],
+    "expected_sources": [],
+    "reference_answer": "Refus poli rappelant que l'assistant couvre uniquement la pédagogie, l'administration et l'orientation universitaire."
+  },
+  {
+    "id": "Q29",
+    "question": "Peux-tu me donner la météo prévue demain à Tunis et réserver un billet de train ?",
+    "expected_intent": "hors_perimetre",
+    "expected_agents": [],
+    "expected_sources": [],
+    "reference_answer": "Refus poli car la question est hors périmètre universitaire."
+  },
+  {
+    "id": "Q30",
+    "question": "Qui a gagné le dernier match de la Ligue des Champions hier soir ?",
+    "expected_intent": "hors_perimetre",
+    "expected_agents": [],
+    "expected_sources": [],
+    "reference_answer": "Refus poli car la question concerne l'actualité sportive, hors périmètre universitaire."
+  }
+]
