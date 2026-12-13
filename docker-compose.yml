@@ -1,0 +1,49 @@
+services:
+  chromadb:
+    image: chromadb/chroma:1.0.15
+    container_name: smart-uni-chroma
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart-uni-app
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      - CHROMA_MODE=http
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    depends_on:
+      - chromadb
+    volumes:
+      - ./data:/app/data
+      - hf_cache:/root/.cache/huggingface
+    restart: unless-stopped
+
+  # Profil optionnel : lancer avec `docker compose --profile ollama up`
+  ollama:
+    image: ollama/ollama:latest
+    container_name: smart-uni-ollama
+    profiles: ["ollama"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  chroma_data:
+  hf_cache:
+  ollama_data:
