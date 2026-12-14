@@ -14,8 +14,10 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from src.config import get_logger, log_event
+from src.config import COLLECTIONS, get_logger, log_event
 from src.graph import build_graph
+from src.rag.embeddings import get_embeddings
+from src.rag.retriever import retrieve_documents
 
 logger = get_logger(__name__)
 
@@ -212,6 +214,144 @@ def generate_markdown_report(metrics: dict[str, Any], output_path: Path) -> str:
     return report
 
 
+def evaluate_retrieval_only(
+    questions: list[dict[str, Any]],
+    score_threshold: float = 0.0,
+) -> dict[str, Any]:
+    """Évalue uniquement la couche de recherche ChromaDB (Recall@k, MRR, scores et latence)."""
+    # Pré-chargement du modèle d'embeddings hors mesure de latence par requête
+    get_embeddings()
+    rag_items = [q for q in questions if q.get("expected_agents")]
+    oos_items = [q for q in questions if q.get("expected_intent") == "hors_perimetre"]
+
+    rows: list[dict[str, Any]] = []
+    hits = 0
+    rr_sum = 0.0
+    top_scores: list[float] = []
+    latencies_ms: list[float] = []
+
+    for item in rag_items:
+        expected_sources = item.get("expected_sources", [])
+        for agent_name in item["expected_agents"]:
+            domain = agent_name.replace("agent_", "")
+            t0 = time.perf_counter()
+            docs = retrieve_documents(
+                domain=domain,
+                query=item["question"],
+                score_threshold=score_threshold,
+            )
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            latencies_ms.append(elapsed_ms)
+
+            files = [d.source_file for d in docs]
+            top_score = docs[0].score if docs else 0.0
+            top_scores.append(top_score)
+
+            rank = 0
+            for idx, fname in enumerate(files, start=1):
+                if fname in expected_sources:
+                    rank = idx
+                    break
+            matched = rank > 0
+            if matched:
+                hits += 1
+                rr_sum += 1.0 / rank
+
+            rows.append(
+                {
+                    "id": item["id"],
+                    "domain": domain,
+                    "matched": matched,
+                    "rank": rank if matched else None,
+                    "top_score": round(top_score, 4),
+                    "latency_ms": round(elapsed_ms, 1),
+                    "retrieved_files": list(dict.fromkeys(files)),
+                }
+            )
+
+    oos_scores: list[dict[str, Any]] = []
+    for item in oos_items:
+        best_across_domains = 0.0
+        for domain in COLLECTIONS:
+            docs = retrieve_documents(
+                domain=domain,
+                query=item["question"],
+                score_threshold=0.0,
+                top_k=1,
+            )
+            if docs:
+                best_across_domains = max(best_across_domains, docs[0].score)
+        oos_scores.append(
+            {
+                "id": item["id"],
+                "question": item["question"],
+                "max_score": round(best_across_domains, 4),
+            }
+        )
+
+    total_queries = len(rows)
+    return {
+        "total_rag_queries": total_queries,
+        "recall_at_k": round(hits / total_queries, 4) if total_queries else 0.0,
+        "hits": hits,
+        "mrr": round(rr_sum / total_queries, 4) if total_queries else 0.0,
+        "avg_top_score": round(sum(top_scores) / len(top_scores), 4) if top_scores else 0.0,
+        "min_top_score": round(min(top_scores), 4) if top_scores else 0.0,
+        "max_top_score": round(max(top_scores), 4) if top_scores else 0.0,
+        "avg_latency_ms": round(sum(latencies_ms) / len(latencies_ms), 1) if latencies_ms else 0.0,
+        "oos_max_score": round(max((s["max_score"] for s in oos_scores), default=0.0), 4),
+        "oos_details": oos_scores,
+        "details": rows,
+    }
+
+
+def generate_retrieval_markdown_report(metrics: dict[str, Any], output_path: Path) -> str:
+    """Génère un rapport Markdown détaillé pour le benchmark de retrieval ChromaDB."""
+    lines = [
+        "# Rapport d'Évaluation Retrieval (ChromaDB + Embeddings Multilingues)",
+        "",
+        "## 1. Synthèse mesurée sur la base vectorielle réelle",
+        "",
+        "| Métrique | Résultat mesuré |",
+        "|---|---|",
+        f"| Requêtes RAG évaluées (par domaine) | **{metrics['total_rag_queries']}** |",
+        f"| Recall@4 (source attendue trouvée) | **{metrics['recall_at_k']:.1%}** ({metrics['hits']}/{metrics['total_rag_queries']}) |",
+        f"| MRR (Mean Reciprocal Rank) | **{metrics['mrr']:.4f}** |",
+        f"| Score cosinus moyen / min / max (pertinents) | **{metrics['avg_top_score']:.4f}** (min `{metrics['min_top_score']:.4f}`, max `{metrics['max_top_score']:.4f}`) |",
+        f"| Score max hors-périmètre (séparation sémantique) | `{metrics['oos_max_score']:.4f}` |",
+        f"| Latence moyenne de retrieval | **{metrics['avg_latency_ms']:.1f} ms** |",
+        "",
+        "## 2. Détail des requêtes RAG",
+        "",
+        "| ID | Domaine | Rang | Top Score | Latence (ms) | Sources récupérées |",
+        "|---|---|---|---|---|---|",
+    ]
+    for row in metrics["details"]:
+        rank_str = f"#{row['rank']}" if row["rank"] else "KO"
+        files_str = ", ".join(row["retrieved_files"]) if row["retrieved_files"] else "-"
+        lines.append(
+            f"| {row['id']} | `{row['domain']}` | {rank_str} | "
+            f"{row['top_score']:.4f} | {row['latency_ms']:.1f} | {files_str} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## 3. Contrôle hors-périmètre (scores max toutes collections confondues)",
+            "",
+            "| ID | Question | Score max |",
+            "|---|---|---|",
+        ]
+    )
+    for oos in metrics["oos_details"]:
+        lines.append(f"| {oos['id']} | {oos['question']} | `{oos['max_score']:.4f}` |")
+
+    report = "\n".join(lines) + "\n"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(report, encoding="utf-8")
+    return report
+
+
 def main() -> None:
     """Point d'entrée CLI pour `python -m src.evaluate`."""
     parser = argparse.ArgumentParser(description="Évaluation du système multi-agents.")
@@ -227,9 +367,30 @@ def main() -> None:
         default=Path("eval/report.md"),
         help="Chemin du rapport Markdown généré.",
     )
+    parser.add_argument(
+        "--retrieval-only",
+        action="store_true",
+        help="Évalue uniquement le retrieval ChromaDB sans appeler de LLM.",
+    )
     args = parser.parse_args()
 
     dataset = load_eval_dataset(args.questions)
+    if args.retrieval_only:
+        ret_metrics = evaluate_retrieval_only(dataset)
+        generate_retrieval_markdown_report(ret_metrics, args.output)
+        print("\n=== Résultats Retrieval ChromaDB ===")
+        print(
+            f"Recall@4       : {ret_metrics['recall_at_k']:.1%} ({ret_metrics['hits']}/{ret_metrics['total_rag_queries']})"
+        )
+        print(f"MRR            : {ret_metrics['mrr']:.4f}")
+        print(
+            f"Score min/max  : {ret_metrics['min_top_score']:.4f} / {ret_metrics['max_top_score']:.4f}"
+        )
+        print(f"Hors-périmètre : max {ret_metrics['oos_max_score']:.4f}")
+        print(f"Latence moy.   : {ret_metrics['avg_latency_ms']:.1f} ms")
+        print(f"Rapport écrit  : {args.output}")
+        return
+
     metrics = evaluate_dataset(dataset)
     generate_markdown_report(metrics, args.output)
 

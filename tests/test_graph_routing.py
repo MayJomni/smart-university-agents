@@ -285,6 +285,28 @@ def test_zero_hallucination_when_no_relevant_docs() -> None:
     assert out["sources"] == []
 
 
+def test_rag_appends_verified_citation_if_llm_omits_it() -> None:
+    """Vérifie que l'agent RAG garantit l'affichage de la source même si le LLM l'omet."""
+    from src.agents.rag_agents import agent_pedagogique_node
+
+    class SilentCitationLLM(ScriptedUniversityLLM):
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            return ChatResult(
+                generations=[
+                    ChatGeneration(
+                        message=AIMessage(content="L1 annule des poids et L2 les réduit.")
+                    )
+                ]
+            )
+
+    res = agent_pedagogique_node(
+        state={"question": "Différence L1 L2 ?", "historique": []},
+        llm=SilentCitationLLM(),
+        vectorstore=_make_fake_stores()["pedagogique"],
+    )
+    assert "cours_intro_ia_ml.pdf" in res["reponses_partielles"]["agent_pedagogique"]
+
+
 def test_mermaid_export(tmp_path: Path) -> None:
     """Vérifie la génération du diagramme Mermaid du graphe LangGraph."""
     out_file = tmp_path / "graph.mmd"
