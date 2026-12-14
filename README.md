@@ -106,7 +106,7 @@ graph TD;
 - **Ollama** (mode par défaut) ou une clé API **Gemini** (`LLM_PROVIDER=gemini`)
   - Modèles recommandés sous Ollama :
     ```bash
-    ollama pull qwen2.5:7b    # ou llama3.1
+    ollama pull llama3.1:8b    # ou qwen2.5:7b
     # Optionnel si EMBEDDING_PROVIDER=ollama :
     ollama pull bge-m3
     ```
@@ -184,43 +184,54 @@ python -m src.ingest --reset
 
 ## 7. Résultats de l'évaluation
 
-### Vérifications exécutées sur le dépôt
+### Vérifications techniques et benchmark Retrieval (ChromaDB)
 
 | Vérification | Périmètre | Résultat observé |
 |---|---|---|
 | **Ingestion ChromaDB (`src.ingest --reset`)** | 8 fichiers (PDF + MD), 21 pages/docs | **42 chunks indexés** (`pedagogique`: 17, `administratif`: 13, `orientation`: 12) |
-| **Retrieval réel (`intfloat/multilingual-e5-small`)** | 24 questions RAG (28 requêtes par domaine) | **Recall@4 = 28/28 (100 %)** · scores positifs : `0.8387` à `0.9090` |
-| **Qualité statique (`ruff check .`)** | `src/`, `app/`, `tests/` | **0 erreur** |
-| **Tests automatisés (`pytest`)** | 14 tests (graphe, isolation Chroma, évaluateur) | **14/14 passés** |
+| **Retrieval réel (`eval/retrieval_report.md`)** | 24 questions RAG (28 requêtes par domaine) | **Recall@4 = 100,0 % (28/28)** · **MRR = 0,9821** · latence **77,7 ms** |
+| **Qualité statique (`ruff check` & `format`)** | `src/`, `app/`, `tests/` | **0 erreur** |
+| **Tests automatisés (`pytest`)** | 22 tests (graphe, ChromaDB, santé, évaluateur) | **22/22 passés** |
 
-### Benchmark bout-en-bout sur 30 questions (`eval/questions.json`)
+### Évaluation bout-en-bout sur 30 questions (`llama3.1:8b` + `intfloat/multilingual-e5-small`)
 
-Le jeu de test complet comporte **30 questions étiquetées** (`7` pédagogique, `7` administratif, `6` orientation, `4` mixtes, `3` ambiguës, `3` hors périmètre). Lancez le script d'évaluation une fois Ollama ou Gemini configuré :
+Exécutée via `python -m src.evaluate --questions eval/questions.json --output eval/report.md` (rapport détaillé dans [`eval/report.md`](eval/report.md)) :
 
-```bash
-python -m src.evaluate --questions eval/questions.json --output eval/report.md
-```
-
-| Métrique calculée | Description | Cible | Statut (sans LLM actif sur cette machine) |
+| Métrique | Résultat mesuré | Cible | Statut |
 |---|---|---|---|
-| **Précision du routage** | Accord exact intention + agents cibles | ≥ 90 % | *À exécuter avec Ollama / Gemini (`eval/report.md`)* |
-| **Ancrage dans les sources** | Présence du fichier attendu dans les sources citées | ≥ 90 % | *Retrieval mesuré à 100 % (28/28)* |
-| **Taux de refus / clarifications corrects** | Détection des cas `ambigu` et `hors_perimetre` | ≥ 90 % | *Validé sur mocks (`test_graph_routing.py`)* |
-| **Latence moyenne** | Temps de réponse moyen par requête | — | *Mesuré dans `eval/report.md`* |
+| **Questions évaluées** | **30** | 30 | ✅ |
+| **Précision du routage** | **96,7 %** (29/30) | ≥ 90,0 % | ✅ |
+| **Taux de réponses ancrées dans les sources** | **91,7 %** (22/24) | ≥ 90,0 % | ✅ |
+| **Taux de refus / clarifications corrects** | **100,0 %** (6/6) | ≥ 90,0 % | ✅ |
+| **Latence moyenne par requête** | **25,815 s** | — | ℹ️ Ollama local |
+
+#### Matrice de confusion (Intention attendue vs prédite)
+
+| Attendu \\ Prédit | `pedagogique` | `administratif` | `orientation` | `mixte` | `ambigu` | `hors_perimetre` |
+|---|---|---|---|---|---|---|
+| **`pedagogique`** | **7** | 0 | 0 | 0 | 0 | 0 |
+| **`administratif`** | 0 | **7** | 0 | 0 | 0 | 0 |
+| **`orientation`** | 0 | 1 | **5** | 0 | 0 | 0 |
+| **`mixte`** | 0 | 0 | 0 | **4** | 0 | 0 |
+| **`ambigu`** | 0 | 0 | 0 | 0 | **3** | 0 |
+| **`hors_perimetre`** | 0 | 0 | 0 | 0 | 0 | **3** |
 
 ---
 
 ## 8. Captures d'écran et démonstration vidéo
 
-### Interface Streamlit vérifiée
-
+### Interface d'accueil et état des collections
 ![Interface d'accueil Streamlit — Smart University Agents](docs/screenshots/01_interface_accueil.png)
 
-*(Les collections indexées `17 / 13 / 12 chunks`, la configuration active et les boutons d'exemples rapides sont directement visibles dans la barre latérale.)*
+### Mode Aperçu RAG (recherche ChromaDB & sources dépliées sans LLM)
+![Aperçu RAG sans LLM et sources citées](docs/screenshots/02_reponse_rag_sources.png)
+
+### Réponse Multi-Agents en direct (`llama3.1:8b` — question mixte + garde-fou « Je ne sais pas »)
+![Réponse Multi-Agents en direct sur question mixte](docs/screenshots/03_reponse_mixte_llm.png)
 
 ### Régénérer les captures automatiquement
 
-Un script Playwright est fourni pour produire les captures d'écran complètes (y compris avec des réponses LLM en direct) :
+Un script Playwright est fourni pour produire les captures d'écran complètes :
 ```bash
 python docs/capture_screenshots.py
 ```
@@ -268,26 +279,34 @@ smart-university-agents/
 │   │   ├── llm.py                # Factory LLM (Ollama / Gemini)
 │   │   ├── embeddings.py         # Embeddings multilingues (E5 / BGE-M3)
 │   │   ├── vectorstore.py        # 3 collections ChromaDB isolées
-│   │   └── retriever.py          # Retrieval filtré + seuillage
+│   │   ├── retriever.py          # Retrieval filtré + repli + seuillage
+│   │   └── health.py             # Diagnostic santé LLM / ChromaDB
 │   └── utils/
 │       └── generate_demo_pdfs.py # Générateur reproductible des PDF de démonstration
+├── .github/workflows/
+│   └── ci.yml                    # Pipeline CI (ruff + pytest)
 ├── data/
 │   ├── README.md                 # Guide pour déposer vos vrais documents ENSTAB
 │   ├── pedagogique/
 │   ├── administratif/
 │   └── orientation/
 ├── eval/
-│   └── questions.json            # 30 questions étiquetées multi-catégories
+│   ├── questions.json            # 30 questions étiquetées multi-catégories
+│   ├── report.md                 # Rapport complet (Ollama llama3.1:8b)
+│   └── retrieval_report.md       # Benchmark couche ChromaDB seule
 ├── tests/
 │   ├── test_config_and_data.py
 │   ├── test_rag_vectorstore.py
 │   ├── test_graph_routing.py
-│   └── test_evaluate.py
+│   ├── test_evaluate.py
+│   └── test_health_and_retrieval_eval.py
 └── docs/
     ├── graph.mmd                 # Diagramme Mermaid exporté du graphe compilé
     ├── capture_screenshots.py    # Script Playwright pour générer les captures
     └── screenshots/
-        └── 01_interface_accueil.png
+        ├── 01_interface_accueil.png
+        ├── 02_reponse_rag_sources.png
+        └── 03_reponse_mixte_llm.png
 ```
 
 - **Auteure :** `[Votre Nom / Prénom]` — Élève-Ingénieure ENSTAB
