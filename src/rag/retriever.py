@@ -69,6 +69,20 @@ def retrieve_documents(
             k=k,
             filter=chroma_where,
         )
+        # Si un filtre additionnel (ex. doc_type) ne renvoie rien, repli sur le domaine seul
+        if not results and filters:
+            log_event(
+                logger,
+                20,
+                "Aucun résultat avec filtre strict, repli sur filtre de domaine",
+                domain=domain,
+                filters=filters,
+            )
+            results = store.similarity_search_with_relevance_scores(
+                query=query,
+                k=k,
+                filter={"domain": domain},
+            )
     except Exception as exc:
         # Repli sans filtre si un store mock ou une collection vide échoue sur `where`
         log_event(

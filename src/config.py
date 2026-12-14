@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     # LLM
     llm_provider: Literal["ollama", "gemini"] = Field(default="ollama")
     ollama_base_url: str = Field(default="http://localhost:11434")
-    ollama_model: str = Field(default="qwen2.5:7b")
+    ollama_model: str = Field(default="llama3.1:8b")
     gemini_api_key: str | None = Field(default=None)
     gemini_model: str = Field(default="gemini-2.5-flash")
     llm_temperature: float = Field(default=0.0, ge=0.0, le=1.0)

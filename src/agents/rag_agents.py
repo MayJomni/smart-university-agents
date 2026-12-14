@@ -43,16 +43,16 @@ RÈGLES STRICTES ANTI-HALLUCINATION :
 1. Réponds UNIQUEMENT à partir des extraits documentaires fournis ci-dessous.
 2. N'invente jamais une date, un seuil, une formule, une règle ou un chiffre absent des extraits.
 3. Si les extraits ne permettent pas de répondre à tout ou partie de la question, dis explicitement « Je ne sais pas » pour la partie manquante.
-4. Cite systématiquement tes sources dans la réponse au format `[nom_fichier, p. X]`.
+4. Cite OBLIGATOIREMENT le nom exact du fichier avec son extension et le numéro de page au format `[nom_fichier.ext, p. X]` (ex. `[cours_intro_ia_ml.pdf, p. 1]` ou `[calendrier_academique_2025_2026.md, p. 1]`). Ne cite JAMAIS `[Document 1]` ou sans l'extension du fichier.
 5. Réponds dans la langue de l'étudiant (français par défaut, anglais ou arabe si la question est posée dans cette langue) de manière claire, structurée et concise."""
 
 
 def _format_context(docs: list[RetrievedDocument]) -> str:
     """Formate les documents récupérés pour le prompt RAG."""
     blocks: list[str] = []
-    for idx, doc in enumerate(docs, start=1):
+    for doc in docs:
         blocks.append(
-            f"[Document {idx} | Fichier: {doc.source_file} | Page: {doc.page} | "
+            f"[Source: {doc.source_file}, p. {doc.page} | "
             f"Type: {doc.doc_type} | Score: {doc.score:.2f}]\n{doc.content}"
         )
     return "\n\n---\n\n".join(blocks)
@@ -73,6 +73,7 @@ def run_rag_agent(
     docs = retrieve_documents(
         domain=domain,
         query=query,
+        filters=state.get("filtres_metadata") or None,
         vectorstore=vectorstore,
     )
 
@@ -113,6 +114,12 @@ def run_rag_agent(
         ]
     )
     answer = ai_msg.content if isinstance(ai_msg.content, str) else str(ai_msg.content)
+    answer = answer.strip()
+
+    # Garantit l'affichage explicite d'au moins les citations vérifiées si le LLM les a omises
+    if "je ne sais pas" not in answer.lower() and not any(d.source_file in answer for d in docs):
+        citations = ", ".join(dict.fromkeys(f"[{d.source_file}, p. {d.page}]" for d in docs))
+        answer = f"{answer}\n\n*Sources : {citations}*"
 
     new_doc_dicts = [d.model_dump() for d in docs]
     new_sources = [
@@ -126,7 +133,7 @@ def run_rag_agent(
         for d in docs
     ]
 
-    reponses_partielles[agent_name] = answer.strip()
+    reponses_partielles[agent_name] = answer
     log_event(
         logger,
         20,

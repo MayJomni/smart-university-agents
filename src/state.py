@@ -86,3 +86,4 @@ class AgentState(TypedDict, total=False):
     chemin_routage: list[str]
     question_clarification: str
     raison_routage: str
+    filtres_metadata: dict[str, str]

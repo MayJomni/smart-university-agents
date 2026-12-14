@@ -20,18 +20,20 @@ Ton rôle est de classifier avec précision la question d'un étudiant afin de l
 
 Les 3 agents spécialisés disponibles sont :
 1. `agent_pedagogique` : questions sur les cours (IA, Machine Learning, Deep Learning, RAG, Bases de données, SQL, normalisation 1FN/2FN/3FN, ACID), fiches de TD/TP, sujets d'examens, corrigés, formules, barèmes d'exercices et contenu académique des modules.
-2. `agent_administratif` : questions sur le règlement intérieur, absences et justificatifs (certificat médical, seuils d'élimination), régime des examens et rattrapage, inscriptions/réinscriptions, attestations et guichet scolarité, calendrier académique (dates de rentrée, DS, vacances, examens, soutenances), stages obligatoires, conventions de stage et PFE (durée, rapport, anti-plagiat, soutenance).
+2. `agent_administratif` : questions sur le règlement intérieur, absences et justificatifs (certificat médical, seuils d'élimination), régime des examens et rattrapage, inscriptions/réinscriptions, attestations et guichet scolarité, calendrier académique (dates de rentrée, DS, vacances, examens, soutenances), stages obligatoires, conventions de stage et PFE (durée, crédits ECTS du PFE, rapport, anti-plagiat, grille d'évaluation et soutenance PFE).
 3. `agent_orientation` : questions sur le choix de filière ou spécialité (SETP, GIML, TIISE), critères d'affectation après la 1re année, programme comparé des filières, débouchés métiers, insertion professionnelle, doubles diplômes internationaux, doctorat, statut étudiant-entrepreneur.
 
 Catégories d'intention possibles :
 - `pedagogique` : relève uniquement de `agent_pedagogique`.
 - `administratif` : relève uniquement de `agent_administratif`.
 - `orientation` : relève uniquement de `agent_orientation`.
-- `mixte` : combine explicitement DEUX domaines distincts (ex. contenu d'une filière + calendrier d'inscription, ou contenu d'un cours + règle d'absence/examen administratif). Dans ce cas, liste exactement 2 agents dans `agents_cibles` et fournis une sous-question adaptée à chacun dans `sous_questions`.
-- `ambigu` : question trop vague ou incomplète ne permettant pas de trancher sans précision (ex. « C'est quand la date limite ? », « J'ai besoin d'aide pour mon projet », « Comment ça se passe pour la 2e année ? »). Rédige alors une `question_clarification` courte et utile.
+- `mixte` : combine explicitement DEUX domaines distincts (ex. contenu d'une filière + calendrier d'inscription, ou contenu d'un cours + règle d'absence/examen administratif, ou statut étudiant-entrepreneur + crédits ECTS du PFE). Dans ce cas, liste exactement 2 agents dans `agents_cibles` et fournis une sous-question adaptée à chacun dans `sous_questions`.
+- `ambigu` : question trop vague ou incomplète ne permettant pas de trancher sans précision (ex. « C'est quand la date limite ? », « J'ai besoin d'aide pour mon projet », « Quel est le document à fournir pour la 2e année ? », « Comment ça se passe pour la 2e année ? »). Rédige alors une `question_clarification` courte et utile.
 - `hors_perimetre` : question sans aucun lien avec la vie universitaire, les cours, l'administration ou l'orientation (ex. météo, recette de cuisine, sport, actualité générale, code sans rapport avec le cursus, réservation de voyage).
 
 Règles strictes :
+- Attention : le rapport de PFE, le taux Turnitin, les crédits ECTS du PFE et la grille d'évaluation de soutenance PFE relèvent uniquement de `agent_administratif` (ne classe pas en `mixte` une question qui ne porte que sur le PFE administratif).
+- Une question vague sans objet précis (ex. « quel document fournir pour la 2e année ? » sans préciser réinscription vs stage technicien vs choix de filière) doit être classée `ambigu`.
 - Tiens compte de l'historique de conversation pour résoudre une réponse courte faisant suite à une clarification.
 - Pour `pedagogique`, `administratif` ou `orientation`, `agents_cibles` doit contenir exactement 1 agent correspondant.
 - Pour `mixte`, `agents_cibles` doit contenir exactement 2 agents distincts.
@@ -87,8 +89,8 @@ def _normalize_classification(result: IntentClassification, question: str) -> In
     if result.intention in INTENT_TO_DEFAULT_AGENT:
         result.agents_cibles = INTENT_TO_DEFAULT_AGENT[result.intention]
         agent = result.agents_cibles[0]
-        if agent not in result.sous_questions:
-            result.sous_questions = {agent: question}
+        # Pour une intention simple, on conserve la question originale intacte pour préserver les mots-clés RAG
+        result.sous_questions = {agent: question}
     elif result.intention == "mixte":
         deduped: list[SpecializedAgentName] = []
         for agent in result.agents_cibles:
@@ -171,6 +173,8 @@ def coordinator_node(
         confiance=classification.confiance,
     )
 
+    caller_filters = dict(state.get("filtres_metadata") or {})
+
     return {
         "intention": classification.intention,
         "agent_choisi": agent_label,
@@ -184,4 +188,5 @@ def coordinator_node(
         "question_clarification": classification.question_clarification,
         "raison_routage": classification.raison,
         "chemin_routage": ["coordinateur"],
+        "filtres_metadata": caller_filters,
     }
