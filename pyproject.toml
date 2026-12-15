@@ -6,8 +6,9 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
-    { name = "Auteure — Projet ENSTAB", email = "contact@example.com" },
+    { name = "May Jomni" },
 ]
+urls = { Repository = "https://github.com/MayJomni/smart-university-agents.git" }
 dependencies = [
     "chromadb>=1.0.0,<2.0.0",
     "fpdf2>=2.8.1",

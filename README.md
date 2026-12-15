@@ -115,7 +115,7 @@ graph TD;
 
 ```bash
 # 1. Cloner le dépôt et installer les dépendances
-git clone <url-du-depot>
+git clone https://github.com/MayJomni/smart-university-agents.git
 cd smart-university-agents
 uv sync --extra dev
 
@@ -309,5 +309,6 @@ smart-university-agents/
         └── 03_reponse_mixte_llm.png
 ```
 
-- **Auteure :** `[Votre Nom / Prénom]` — Élève-Ingénieure ENSTAB
+- **Auteure :** **May Jomni** — Élève-Ingénieure ENSTAB ([GitHub](https://github.com/MayJomni))
+- **Dépôt :** [MayJomni/smart-university-agents](https://github.com/MayJomni/smart-university-agents)
 - **Licence :** [MIT](LICENSE)
