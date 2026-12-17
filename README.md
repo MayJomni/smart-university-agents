@@ -237,7 +237,8 @@ python docs/capture_screenshots.py
 ```
 
 ### Vidéo de démonstration
-- 🎬 **Lien de démonstration vidéo :** `[À compléter — lien Loom / YouTube / Drive]`
+- 🎬 **Vidéo de démonstration complète (MP4, 3 min 18 s — H.264 1280×760) :** [`docs/demo/smart_university_agents_demo.mp4`](docs/demo/smart_university_agents_demo.mp4)
+- *(Reproductible via `python docs/record_demo_video.py` — montre l'onglet Architecture & Évaluation, une question pédagogique avec sources, une question mixte multi-agents, une clarification et un refus hors périmètre).*
 
 ---
 
@@ -303,6 +304,9 @@ smart-university-agents/
 └── docs/
     ├── graph.mmd                 # Diagramme Mermaid exporté du graphe compilé
     ├── capture_screenshots.py    # Script Playwright pour générer les captures
+    ├── record_demo_video.py      # Script Playwright + FFmpeg pour enregistrer la démo MP4
+    ├── demo/
+    │   └── smart_university_agents_demo.mp4
     └── screenshots/
         ├── 01_interface_accueil.png
         ├── 02_reponse_rag_sources.png
