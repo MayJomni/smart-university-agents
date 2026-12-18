@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     llm_provider: Literal["ollama", "gemini"] = Field(default="ollama")
     ollama_base_url: str = Field(default="http://localhost:11434")
     ollama_model: str = Field(default="llama3.1:8b")
+    ollama_num_ctx: int = Field(default=2048, ge=512, le=32768)
+    ollama_num_predict: int = Field(default=384, ge=64, le=4096)
+    ollama_keep_alive: str = Field(default="15m")
     gemini_api_key: str | None = Field(default=None)
     gemini_model: str = Field(default="gemini-2.5-flash")
     llm_temperature: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -58,7 +61,7 @@ class Settings(BaseSettings):
     data_dir: Path = Field(default=Path("data"))
     chunk_size: int = Field(default=800, ge=200, le=4000)
     chunk_overlap: int = Field(default=150, ge=0, le=1000)
-    retrieval_top_k: int = Field(default=4, ge=1, le=20)
+    retrieval_top_k: int = Field(default=3, ge=1, le=20)
     retrieval_score_threshold: float = Field(default=0.30, ge=0.0, le=1.0)
 
     # Logging

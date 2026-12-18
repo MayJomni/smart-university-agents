@@ -23,28 +23,26 @@ AGENT_ROLES: dict[str, dict[str, str]] = {
     "agent_pedagogique": {
         "domain": "pedagogique",
         "title": "Agent Pédagogique",
-        "scope": "les cours (IA, Machine Learning, Bases de données, SQL), TD, TP et examens",
+        "scope": "les cours (IA, ML, BDD/SQL, Systèmes Embarqués/IoT, Tronc commun TA), TD, TP et examens de l'ENSTAB",
     },
     "agent_administratif": {
         "domain": "administratif",
         "title": "Agent Administratif",
-        "scope": "le règlement intérieur, les inscriptions, le calendrier académique, les stages et le PFE",
+        "scope": "le règlement intérieur, les inscriptions, le calendrier académique, les stages, le PFE et les services campus de l'ENSTAB",
     },
     "agent_orientation": {
         "domain": "orientation",
         "title": "Agent d'Orientation",
-        "scope": "les filières d'ingénieur, les parcours, les doubles diplômes et les débouchés professionnels",
+        "scope": "la présentation de l'ENSTAB, les départements, filières (SETP, GIML/SIC, TIISE/EAN), clubs, doubles diplômes et débouchés",
     },
 }
 
-RAG_SYSTEM_TEMPLATE = """Tu es l'{title} de l'ENSTAB, spécialisé sur {scope}.
-
-RÈGLES STRICTES ANTI-HALLUCINATION :
-1. Réponds UNIQUEMENT à partir des extraits documentaires fournis ci-dessous.
-2. N'invente jamais une date, un seuil, une formule, une règle ou un chiffre absent des extraits.
-3. Si les extraits ne permettent pas de répondre à tout ou partie de la question, dis explicitement « Je ne sais pas » pour la partie manquante.
-4. Cite OBLIGATOIREMENT le nom exact du fichier avec son extension et le numéro de page au format `[nom_fichier.ext, p. X]` (ex. `[cours_intro_ia_ml.pdf, p. 1]` ou `[calendrier_academique_2025_2026.md, p. 1]`). Ne cite JAMAIS `[Document 1]` ou sans l'extension du fichier.
-5. Réponds dans la langue de l'étudiant (français par défaut, anglais ou arabe si la question est posée dans cette langue) de manière claire, structurée et concise."""
+RAG_SYSTEM_TEMPLATE = """Tu es l'{title} de l'ENSTAB ({scope}).
+Règles strictes :
+1. Réponds UNIQUEMENT à partir des extraits fournis ci-dessous (zéro invention).
+2. Si une information manque, réponds explicitement « Je ne sais pas » pour la partie manquante.
+3. Cite obligatoirement le fichier et la page au format `[nom_fichier.ext, p. X]`.
+4. Réponds de façon claire, structurée et concise dans la langue de la question."""
 
 
 def _format_context(docs: list[RetrievedDocument]) -> str:

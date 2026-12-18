@@ -53,7 +53,7 @@ def wait_for_llm_reply(
                 const text = document.body.innerText || "";
                 const routes = (text.match(/Chemin de routage/g) || []).length;
                 const spinners = document.querySelectorAll('[data-testid="stSpinner"]').length;
-                const busy = text.includes("Routage et recherche documentaire en cours");
+                const busy = text.includes("Traitement multi-agents en cours") || text.includes("Recherche documentaire ChromaDB en cours");
                 return { routes, spinners, busy };
             }"""
         )

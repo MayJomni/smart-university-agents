@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,7 @@ from typing import Any
 import streamlit as st
 from src.config import COLLECTIONS, get_settings
 from src.graph import build_graph
+from src.rag.embeddings import get_embeddings
 from src.rag.health import check_system_health
 from src.rag.retriever import RetrievedDocument, retrieve_documents
 
@@ -34,11 +36,12 @@ DOC_TYPE_OPTIONS = [
 ]
 
 EXAMPLE_QUESTIONS: dict[str, str] = {
+    "Orientation (École & Clubs)": "Quels sont les départements, les filières et les clubs étudiants de l'ENSTAB ?",
+    "Pédagogique (IoT & RTOS)": "Quelle est la différence entre I2C, SPI et CAN, et quel est le rôle d'un Mutex sous FreeRTOS ?",
     "Pédagogique (Cours IA)": "Quelle est la différence entre la régularisation L1 (Lasso) et L2 (Ridge) ?",
-    "Pédagogique (SQL / BDD)": "Quelle est la différence entre WHERE et HAVING en SQL ?",
+    "Administratif (Campus & Services)": "Comment accéder au campus de Borj Cédria et quels sont les horaires de la bibliothèque et du guichet scolarité ?",
     "Administratif (Règlement)": "Quel est le seuil d'absences non justifiées entraînant l'élimination et le délai pour déposer un certificat médical ?",
     "Administratif (PFE)": "Quelle est la durée du PFE et le taux de similitude Turnitin maximal autorisé ?",
-    "Orientation (Filières)": "Quelles sont les trois filières de spécialisation à l'ENSTAB et leurs modules phares ?",
     "Mixte (Orientation + Admin)": "Quels sont les débouchés de la filière TIISE et quand ont lieu les examens finaux du S2 ?",
     "Ambigu": "C'est quand la date limite exactement ?",
     "Hors périmètre": "Quelle est la météo prévue demain ?",
@@ -47,7 +50,8 @@ EXAMPLE_QUESTIONS: dict[str, str] = {
 
 @st.cache_resource
 def get_compiled_graph() -> Any:
-    """Compile et met en cache le graphe LangGraph avec MemorySaver."""
+    """Compile le graphe LangGraph et préchauffe les embeddings pour réduire la latence."""
+    get_embeddings()
     return build_graph(use_checkpointer=True)
 
 
@@ -153,10 +157,14 @@ def render_assistant_metadata(msg: dict[str, Any]) -> None:
     chemin = msg.get("chemin_routage", [])
     sources = msg.get("sources", [])
 
+    latency_s = msg.get("latency_s")
+    latency_html = (
+        f" · Temps : <b>{latency_s:.1f} s</b>" if isinstance(latency_s, (int, float)) else ""
+    )
     st.markdown(
         f"{format_agent_badge(agent_choisi)} "
         f"<span style='color:#666;font-size:0.85rem;'>"
-        f"Intention : <b>{intention}</b> · Confiance : <b>{confiance:.0%}</b>"
+        f"Intention : <b>{intention}</b> · Confiance : <b>{confiance:.0%}</b>{latency_html}"
         f"</span>",
         unsafe_allow_html=True,
     )
@@ -194,8 +202,23 @@ def init_session_state() -> None:
         st.session_state.historique = []
 
 
-def invoke_assistant(question: str, doc_type_filter: str = "Tous") -> dict[str, Any]:
-    """Appelle le graphe LangGraph pour une question et retourne l'état résultant."""
+NODE_LABELS: dict[str, str] = {
+    "coordinateur": "Analyse de l'intention (Coordinateur)",
+    "agent_pedagogique": "Recherche & synthèse — Agent Pédagogique",
+    "agent_administratif": "Recherche & synthèse — Agent Administratif",
+    "agent_orientation": "Recherche & synthèse — Agent d'Orientation",
+    "clarification": "Préparation de la demande de clarification",
+    "hors_perimetre": "Vérification du périmètre universitaire",
+    "synthese": "Consolidation de la réponse et des sources",
+}
+
+
+def invoke_assistant(
+    question: str,
+    doc_type_filter: str = "Tous",
+    status_container: Any | None = None,
+) -> dict[str, Any]:
+    """Exécute le graphe LangGraph en flux continu et remonte l'avancement nœud par nœud."""
     graph = get_compiled_graph()
     config = {"configurable": {"thread_id": st.session_state.thread_id}}
     filters = {"doc_type": doc_type_filter} if doc_type_filter != "Tous" else {}
@@ -204,7 +227,16 @@ def invoke_assistant(question: str, doc_type_filter: str = "Tous") -> dict[str, 
         "historique": st.session_state.historique,
         "filtres_metadata": filters,
     }
-    return graph.invoke(payload, config=config)
+    if status_container is None:
+        return graph.invoke(payload, config=config)
+
+    for chunk in graph.stream(payload, config=config, stream_mode="updates"):
+        for node_name in chunk:
+            label = NODE_LABELS.get(node_name, node_name)
+            status_container.write(f"✓ {label}")
+
+    snapshot = graph.get_state(config)
+    return dict(snapshot.values)
 
 
 def render_architecture_tab(health: dict[str, Any]) -> None:
@@ -333,43 +365,58 @@ def main() -> None:
                 st.markdown(prompt)
 
             with st.chat_message("assistant"):
-                with st.spinner("Routage et recherche documentaire en cours..."):
-                    try:
-                        if exec_mode == "Aperçu RAG (sans LLM)":
+                t0 = time.perf_counter()
+                try:
+                    if exec_mode == "Aperçu RAG (sans LLM)":
+                        with st.spinner("Recherche documentaire ChromaDB en cours..."):
                             result = run_rag_preview(
                                 prompt,
                                 domain_choice=preview_domain,
                                 doc_type_filter=doc_type_filter,
                             )
-                        else:
-                            result = invoke_assistant(prompt, doc_type_filter=doc_type_filter)
+                    else:
+                        with st.status(
+                            "Traitement multi-agents en cours...", expanded=True
+                        ) as status:
+                            result = invoke_assistant(
+                                prompt,
+                                doc_type_filter=doc_type_filter,
+                                status_container=status,
+                            )
                             st.session_state.historique = result.get(
                                 "historique", st.session_state.historique
                             )
+                            status.update(
+                                label="Réponse générée",
+                                state="complete",
+                                expanded=False,
+                            )
 
-                        assistant_msg = {
-                            "role": "assistant",
-                            "content": result.get("reponse", "Aucune réponse générée."),
-                            "agent_choisi": result.get("agent_choisi", ""),
-                            "intention": result.get("intention", ""),
-                            "confiance": result.get("confiance", 0.0),
-                            "chemin_routage": result.get("chemin_routage", []),
-                            "sources": result.get("sources", []),
-                        }
-                    except Exception as exc:
-                        assistant_msg = {
-                            "role": "assistant",
-                            "content": (
-                                "⚠️ Erreur lors de l'appel au modèle LLM ou à ChromaDB. "
-                                f"Basculez sur **Aperçu RAG (sans LLM)** dans la barre latérale ou "
-                                f"vérifiez `.env` (Ollama / Gemini) : `{exc}`"
-                            ),
-                            "agent_choisi": "erreur",
-                            "intention": "erreur",
-                            "confiance": 0.0,
-                            "chemin_routage": ["coordinateur"],
-                            "sources": [],
-                        }
+                    elapsed_s = round(time.perf_counter() - t0, 2)
+                    assistant_msg = {
+                        "role": "assistant",
+                        "content": result.get("reponse", "Aucune réponse générée."),
+                        "agent_choisi": result.get("agent_choisi", ""),
+                        "intention": result.get("intention", ""),
+                        "confiance": result.get("confiance", 0.0),
+                        "chemin_routage": result.get("chemin_routage", []),
+                        "sources": result.get("sources", []),
+                        "latency_s": elapsed_s,
+                    }
+                except Exception as exc:
+                    assistant_msg = {
+                        "role": "assistant",
+                        "content": (
+                            "⚠️ Erreur lors de l'appel au modèle LLM ou à ChromaDB. "
+                            f"Basculez sur **Aperçu RAG (sans LLM)** dans la barre latérale ou "
+                            f"vérifiez `.env` (Ollama / Gemini) : `{exc}`"
+                        ),
+                        "agent_choisi": "erreur",
+                        "intention": "erreur",
+                        "confiance": 0.0,
+                        "chemin_routage": ["coordinateur"],
+                        "sources": [],
+                    }
 
                 st.markdown(assistant_msg["content"])
                 render_assistant_metadata(assistant_msg)
