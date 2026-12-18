@@ -9,6 +9,7 @@ from langchain_core.documents import Document
 from src.config import Settings
 from src.evaluate import evaluate_retrieval_only, generate_retrieval_markdown_report
 from src.rag.health import check_chroma_health, check_llm_health, check_system_health
+from src.rag.llm import get_llm
 from src.rag.retriever import retrieve_documents
 
 
@@ -176,3 +177,24 @@ def test_streamlit_helpers(monkeypatch) -> None:
     preview = run_rag_preview("Différence WHERE HAVING ?", domain_choice="Auto")
     assert preview["intention"] == "pedagogique"
     assert len(preview["sources"]) == 1
+
+
+def test_get_llm_caches_ollama_and_supports_max_tokens() -> None:
+    """Vérifie la mise en cache du client Ollama et la surcharge max_tokens."""
+    cfg = Settings(_env_file=None, llm_provider="ollama", ollama_model="llama3.1:8b")
+    llm_default = get_llm(settings=cfg)
+    llm_cached = get_llm(settings=cfg)
+    llm_short = get_llm(max_tokens=160, settings=cfg)
+
+    assert llm_default is llm_cached
+    assert llm_default is not llm_short
+    assert llm_short.num_predict == 160
+    assert llm_default.num_ctx == 2048
+
+
+def test_enstab_dataset_covers_clubs_campus_and_iot() -> None:
+    """Vérifie la présence des ressources ENSTAB enrichies dans les 3 domaines."""
+    assert Path("data/orientation/presentation_enstab_borj_cedria.md").exists()
+    assert Path("data/pedagogique/programme_tronc_commun_ta_enstab.md").exists()
+    assert Path("data/pedagogique/cours_systemes_embarques_iot_enstab.md").exists()
+    assert Path("data/administratif/vie_etudiante_services_campus_enstab.md").exists()

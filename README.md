@@ -188,10 +188,10 @@ python -m src.ingest --reset
 
 | Vérification | Périmètre | Résultat observé |
 |---|---|---|
-| **Ingestion ChromaDB (`src.ingest --reset`)** | 8 fichiers (PDF + MD), 21 pages/docs | **42 chunks indexés** (`pedagogique`: 17, `administratif`: 13, `orientation`: 12) |
-| **Retrieval réel (`eval/retrieval_report.md`)** | 24 questions RAG (28 requêtes par domaine) | **Recall@4 = 100,0 % (28/28)** · **MRR = 0,9821** · latence **77,7 ms** |
+| **Ingestion ChromaDB (`src.ingest --reset`)** | 12 fichiers ENSTAB (PDF + MD), 25 pages/docs | **80 chunks indexés** (`pedagogique`: 34, `administratif`: 22, `orientation`: 24) |
+| **Retrieval réel (`eval/retrieval_report.md`)** | 24 questions RAG (28 requêtes par domaine) | **Recall@3 = 100,0 % (28/28)** · **MRR = 0,9643** · latence **154,2 ms** |
 | **Qualité statique (`ruff check` & `format`)** | `src/`, `app/`, `tests/` | **0 erreur** |
-| **Tests automatisés (`pytest`)** | 22 tests (graphe, ChromaDB, santé, évaluateur) | **22/22 passés** |
+| **Tests automatisés (`pytest`)** | 24 tests (graphe, ChromaDB, santé, cache LLM, évaluateur) | **24/24 passés** |
 
 ### Évaluation bout-en-bout sur 30 questions (`llama3.1:8b` + `intfloat/multilingual-e5-small`)
 
@@ -244,10 +244,10 @@ python docs/capture_screenshots.py
 
 ## 9. Limites connues et pistes d'amélioration
 
-- **Calibrage du seuil de similarité selon le modèle d'embeddings :** les mesures réelles avec `intfloat/multilingual-e5-small` montrent des scores cosinus élevés même pour des requêtes hors sujet (`0.789–0.801` contre `0.839–0.909` pour les requêtes pertinentes). Un seuil spécifique au modèle (`0.81` pour E5, `0.45` pour `bge-m3`) ou l'ajout d'un **reranker cross-encoder** (`BAAI/bge-reranker-v2-m3`) renforcerait encore le filtrage anti-hallucination.
+- **Latence d'inférence locale :** sur CPU/GPU grand public, un modèle 8B local (`llama3.1:8b`) réalise 2 appels LLM par requête simple (~23–28 s au total avec `OLLAMA_NUM_CTX=2048`, `OLLAMA_KEEP_ALIVE=15m`, `max_tokens=160` côté coordinateur et affichage en direct nœud par nœud dans Streamlit). Pour obtenir des réponses en **1 à 3 secondes**, configurez `LLM_PROVIDER=gemini` (`gemini-2.5-flash`) dans `.env` ou utilisez un modèle Ollama 3B (`qwen2.5:3b` / `llama3.2:3b`).
+- **Calibrage du seuil de similarité selon le modèle d'embeddings :** les mesures réelles avec `intfloat/multilingual-e5-small` montrent des scores cosinus élevés même pour des requêtes hors sujet (`0.789–0.834` contre `0.839–0.909` pour les requêtes pertinentes). Un seuil spécifique au modèle (`0.84` pour E5, `0.45` pour `bge-m3`) ou l'ajout d'un **reranker cross-encoder** (`BAAI/bge-reranker-v2-m3`) renforcerait encore le filtrage anti-hallucination.
 - **Évaluation sémantique des réponses (LLM-as-a-Judge) :** `src/evaluate.py` vérifie déjà le routage, la matrice de confusion, l'ancrage dans les sources et les refus ; l'ajout d'un score RAGAS / fidélité sémantique par rapport à `reference_answer` enrichirait le benchmark.
 - **Ingestion avancée de PDF complexes :** pour des tableaux denses ou PDF scannés ENSTAB, l'intégration d'un parseur comme `Docling` ou `PyMuPDF` améliorerait l'extraction.
-- **Streaming des réponses dans Streamlit :** passage de `graph.invoke(...)` à `graph.stream(..., stream_mode="updates")` pour afficher la progression nœud par nœud en temps réel.
 
 ---
 
