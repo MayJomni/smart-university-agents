@@ -229,6 +229,9 @@ Exécutée via `python -m src.evaluate --questions eval/questions.json --output 
 ### Réponse Multi-Agents en direct (`llama3.1:8b` — question mixte + garde-fou « Je ne sais pas »)
 ![Réponse Multi-Agents en direct sur question mixte](docs/screenshots/03_reponse_mixte_llm.png)
 
+### Corpus ENSTAB enrichi (80 chunks) & suivi temps réel dans Streamlit
+![Réponse ENSTAB orientation clubs et départements](docs/screenshots/04_enstab_streaming_ui.png)
+
 ### Régénérer les captures automatiquement
 
 Un script Playwright est fourni pour produire les captures d'écran complètes :
@@ -237,8 +240,8 @@ python docs/capture_screenshots.py
 ```
 
 ### Vidéo de démonstration
-- 🎬 **Vidéo de démonstration complète (MP4, 3 min 18 s — H.264 1280×760) :** [`docs/demo/smart_university_agents_demo.mp4`](docs/demo/smart_university_agents_demo.mp4)
-- *(Reproductible via `python docs/record_demo_video.py` — montre l'onglet Architecture & Évaluation, une question pédagogique avec sources, une question mixte multi-agents, une clarification et un refus hors périmètre).*
+- 🎬 **Vidéo de démonstration complète (MP4, 2 min 56 s — H.264 1280×760) :** [`docs/demo/smart_university_agents_demo.mp4`](docs/demo/smart_university_agents_demo.mp4)
+- *(Reproductible via `python docs/record_demo_video.py` — montre l'onglet Architecture & Évaluation sur 80 chunks, une question ENSTAB sur les départements/filières/clubs avec streaming en direct et sources citées, une question mixte multi-agents, une clarification et un refus hors périmètre).*
 
 ---
 
@@ -310,7 +313,8 @@ smart-university-agents/
     └── screenshots/
         ├── 01_interface_accueil.png
         ├── 02_reponse_rag_sources.png
-        └── 03_reponse_mixte_llm.png
+        ├── 03_reponse_mixte_llm.png
+        └── 04_enstab_streaming_ui.png
 ```
 
 - **Auteure :** **May Jomni** — Élève-Ingénieure ENSTAB ([GitHub](https://github.com/MayJomni))

@@ -107,6 +107,7 @@ def run_demo_scenario(page: Page, url: str, log_path: Path | None = None) -> Non
     print("[1/5] Ouverture de l'interface Streamlit...", flush=True)
     page.goto(url, wait_until="networkidle")
     page.wait_for_selector("text=Assistant Universitaire Multi-Agents", timeout=30_000)
+    page.wait_for_selector("text=80 chunks", timeout=30_000)
     time.sleep(2.5)
 
     print("[2/5] Consultation de l'onglet Architecture & Évaluation...", flush=True)
@@ -117,10 +118,10 @@ def run_demo_scenario(page: Page, url: str, log_path: Path | None = None) -> Non
     page.get_by_role("tab", name="💬 Assistant Conversationnel").click()
     time.sleep(1.5)
 
-    print("[3/5] Question Pédagogique...", flush=True)
+    print("[3/5] Question ENSTAB Orientation (Départements, Filières, Clubs)...", flush=True)
     submit_question(
         page,
-        "Quelle est la différence entre la régularisation L1 (Lasso) et L2 (Ridge) ?",
+        "Quels sont les départements, les filières et les clubs étudiants de l'ENSTAB ?",
         expected_routes=1,
         log_path=log_path,
     )
@@ -130,8 +131,9 @@ def run_demo_scenario(page: Page, url: str, log_path: Path | None = None) -> Non
         expanders.last.click()
         time.sleep(2.0)
         scroll_to_bottom(page)
+    page.screenshot(path="docs/screenshots/04_enstab_streaming_ui.png", full_page=False)
 
-    print("[4/5] Question Mixte (2 agents)...", flush=True)
+    print("[4/5] Question Mixte (Orientation + Calendrier PFE/Examens)...", flush=True)
     submit_question(
         page,
         "Quels sont les débouchés de la filière TIISE et quand ont lieu les examens finaux du S2 ?",
